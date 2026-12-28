@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draft Dash — Fan Minigame</title>
+<style>body{margin:0;background:#0b1020;color:#fff;font-family:system-ui;text-align:center}canvas{background:linear-gradient(#16204a,#0b1020);display:block;margin:12px auto;border:2px solid #4da3ff;border-radius:12px;max-width:96vw}button{background:#4da3ff;border:0;padding:10px 22px;border-radius:8px;font-weight:700;cursor:pointer}</style></head>
+<body><h1>🏆 Draft Dash</h1><p>Catch the blue draft picks, dodge the red bans! Move with ← → or touch. 60 seconds.</p>
+<div id="hud">Score 0 · Time 60 · Lives 3</div><canvas id="c" width="420" height="560"></canvas>
+<button id="start">Start</button>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let px=185,items=[],score=0,lives=3,time=60,run=false,last=0,spawn=0;
+const keys={};addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.key]=0);let combo=0,best=+localStorage.getItem('draftdash-best')||0;
+cv.addEventListener('touchmove',e=>{const r=cv.getBoundingClientRect();px=(e.touches[0].clientX-r.left)*(420/r.width)-25;e.preventDefault()},{passive:false});
+function loop(t){if(!run)return;let dt=Math.min(50,t-last);last=t;spawn-=dt;time-=dt/1000;
+if(spawn<0){spawn=520;items.push({x:20+Math.random()*380,y:-20,bad:Math.random()<.3,s:2.4+Math.random()*2.2})}
+if(keys.ArrowLeft)px-=6;if(keys.ArrowRight)px+=6;px=Math.max(0,Math.min(370,px));x.clearRect(0,0,420,560);x.fillStyle='#4da3ff';x.beginPath();x.roundRect(px,505,50,34,8);x.fill();
+x.fillStyle='#fff';x.font='22px system-ui';x.fillText('⭐',px+13,530);
+items=items.filter(i=>i.y<580);for(const i of items){i.y+=i.s;x.font='26px system-ui';x.fillText(i.bad?'🚫':'💎',i.x,i.y);
+if(i.y>495&&i.y<545&&i.x>px-18&&i.x<px+48){i.y=999;if(i.bad){lives--;combo=0;score=Math.max(0,score-30)}else{combo++;score+=50+Math.min(combo,10)*5}}}
+document.getElementById('hud').textContent=`Score ${score} · Time ${Math.max(0,Math.ceil(time))} · Lives ${lives} · Combo x${combo} · Best ${best}`;
+if(time<=0||lives<=0){run=false;best=Math.max(best,score);localStorage.setItem('draftdash-best',best);x.fillStyle='#fff';x.font='bold 30px system-ui';x.fillText('GG! Score '+score,105,280);document.getElementById('start').textContent='Play again';return}
+requestAnimationFrame(loop)}
+document.getElementById('start').onclick=()=>{score=0;combo=0;lives=3;time=60;items=[];run=true;last=performance.now();requestAnimationFrame(loop)};
+x.fillStyle='#fff';x.font='20px system-ui';x.fillText('Press Start',165,280);
+</script></body></html>
